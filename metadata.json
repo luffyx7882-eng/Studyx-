@@ -1,0 +1,6 @@
+{
+  "name": "StudyX",
+  "description": "CBSE Class 12 study management and exam preparation platform with question bank, mock tests, smart planner, habit tracker, Pomodoro timer, formula sheets, notes, analytics, and AI study assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

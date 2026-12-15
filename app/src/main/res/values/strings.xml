@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">StudyX</string>
+    <string name="notification_channel_name">StudyX Reminders</string>
+    <string name="notification_channel_desc">Study session, habit, revision, and exam countdown reminders</string>
+</resources>

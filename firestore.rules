@@ -1,0 +1,456 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedString(s, minLen, maxLen) {
+      return s is string && s.size() >= minLen && s.size() <= maxLen;
+    }
+
+    function isStringList(listVal, maxItems) {
+      return listVal is list &&
+             listVal.size() <= maxItems &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.fullName, 1, 120) &&
+             isBoundedString(data.email, 0, 200) &&
+             (!('photoUrl' in data) || isBoundedString(data.photoUrl, 0, 1000)) &&
+             isBoundedString(data.board, 1, 40) &&
+             isBoundedString(data.academicClass, 1, 20) &&
+             isBoundedString(data.academicYear, 1, 30) &&
+             isBoundedString(data.stream, 1, 60) &&
+             isStringList(data.selectedSubjects, 15) &&
+             data.examDateMillis is int && data.examDateMillis >= 0 &&
+             data.dailyStudyTargetMinutes is int &&
+             data.dailyStudyTargetMinutes >= 15 && data.dailyStudyTargetMinutes <= 1440 &&
+             (!('preferredStudyHours' in data) || isBoundedString(data.preferredStudyHours, 0, 160));
+    }
+
+    function isValidChapterProgress(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.name, 1, 160) &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+             data.status in ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'NEEDS_REVISION'] &&
+             data.completionPercent is int && data.completionPercent >= 0 && data.completionPercent <= 100 &&
+             data.revisionCount is int && data.revisionCount >= 0 && data.revisionCount <= 1000 &&
+             isBoundedString(data.academicYear, 1, 30) &&
+             data.customChapter is bool;
+    }
+
+    function isValidCustomQuestion(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.board, 1, 40) &&
+             isBoundedString(data.academicYear, 1, 30) &&
+             isBoundedString(data.academicClass, 1, 20) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterId, 1, 128) &&
+             isBoundedString(data.chapterName, 1, 160) &&
+             isBoundedString(data.topic, 0, 160) &&
+             data.questionType in ['MCQ', 'SHORT_ANSWER', 'LONG_ANSWER', 'NUMERICAL', 'CASE_BASED', 'ASSERTION_REASONING'] &&
+             data.sourceCategory in ['USER_CUSTOM', 'SAMPLE_PRACTICE', 'IMPORTANT_CONCEPT', 'OFFICIAL_PYQ'] &&
+             data.marks is int && data.marks >= 1 && data.marks <= 20 &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+             isBoundedString(data.sourceLabel, 1, 120) &&
+             isBoundedString(data.prompt, 1, 4000) &&
+             isStringList(data.options, 6) &&
+             isBoundedString(data.correctAnswer, 1, 2000) &&
+             isBoundedString(data.explanation, 0, 4000);
+    }
+
+    function isValidQuestionState(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             data.bookmarked is bool &&
+             data.difficult is bool &&
+             data.completed is bool;
+    }
+
+    function isValidTestAttempt(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.title, 1, 160) &&
+             isBoundedString(data.subjectFilter, 1, 60) &&
+             isBoundedString(data.chapterFilter, 1, 160) &&
+             data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 1000 &&
+             data.obtainedMarks is int && data.obtainedMarks >= 0 && data.obtainedMarks <= 1000 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 500 &&
+             data.incorrectCount is int && data.incorrectCount >= 0 && data.incorrectCount <= 500 &&
+             data.unansweredCount is int && data.unansweredCount >= 0 && data.unansweredCount <= 500 &&
+             data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             isStringList(data.weakChapters, 30);
+    }
+
+    function isValidMistakeEntry(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.questionId, 1, 128) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterName, 1, 160) &&
+             isBoundedString(data.questionPrompt, 1, 4000) &&
+             isBoundedString(data.selectedAnswer, 0, 2000) &&
+             isBoundedString(data.correctAnswer, 1, 2000) &&
+             isBoundedString(data.explanation, 0, 4000) &&
+             data.revised is bool;
+    }
+
+    function isValidStudySession(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterName, 1, 160) &&
+             isBoundedString(data.dateIso, 8, 20) &&
+             isBoundedString(data.timeLabel, 1, 40) &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 600 &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             isBoundedString(data.description, 0, 500) &&
+             data.status in ['PLANNED', 'COMPLETED', 'MISSED'] &&
+             data.autoGenerated is bool;
+    }
+
+    function isValidHabitDefinition(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.name, 1, 80) &&
+             data.targetValue is int && data.targetValue >= 1 && data.targetValue <= 10000 &&
+             isBoundedString(data.unit, 1, 30) &&
+             data.active is bool;
+    }
+
+    function isValidHabitLog(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.dateIso, 8, 20) &&
+             isBoundedString(data.habitId, 1, 128) &&
+             data.loggedValue is int && data.loggedValue >= 0 && data.loggedValue <= 10000 &&
+             data.completed is bool;
+    }
+
+    function isValidPomodoroSession(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterName, 0, 160) &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+             isBoundedString(data.dateIso, 8, 20);
+    }
+
+    function isValidFormulaItem(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterName, 1, 160) &&
+             isBoundedString(data.topic, 0, 160) &&
+             isBoundedString(data.title, 1, 200) &&
+             isBoundedString(data.expression, 1, 1500) &&
+             isBoundedString(data.personalNote, 0, 2000) &&
+             data.bookmarked is bool &&
+             data.userCreated is bool;
+    }
+
+    function isValidStudyNote(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.title, 1, 200) &&
+             isBoundedString(data.content, 0, 20000) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterName, 0, 160) &&
+             data.pinned is bool;
+    }
+
+    function isValidPdfDocument(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.title, 1, 200) &&
+             isBoundedString(data.subject, 1, 60) &&
+             isBoundedString(data.chapterName, 0, 160) &&
+             isBoundedString(data.uriString, 1, 2000) &&
+             data.pageCount is int && data.pageCount >= 0 && data.pageCount <= 5000 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 500000000;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'board', 'academicClass', 'academicYear', 'stream', 'selectedSubjects', 'examDateMillis', 'dailyStudyTargetMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'photoUrl', 'board', 'academicClass', 'academicYear', 'stream', 'selectedSubjects', 'examDateMillis', 'dailyStudyTargetMinutes', 'preferredStudyHours', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'photoUrl', 'board', 'academicClass', 'academicYear', 'stream', 'selectedSubjects', 'examDateMillis', 'dailyStudyTargetMinutes', 'preferredStudyHours', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /chapters/{chapterId} {
+        allow get: if isOwner(userId) && isValidId(chapterId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(chapterId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'subject', 'name', 'difficulty', 'status', 'completionPercent', 'revisionCount', 'academicYear', 'customChapter', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'subject', 'name', 'difficulty', 'status', 'completionPercent', 'revisionCount', 'academicYear', 'customChapter', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidChapterProgress(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(chapterId) &&
+                         isValidChapterProgress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'name', 'difficulty', 'status', 'completionPercent', 'revisionCount', 'academicYear', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(chapterId);
+      }
+
+      match /questions/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'board', 'academicYear', 'academicClass', 'subject', 'chapterId', 'chapterName', 'topic', 'questionType', 'sourceCategory', 'marks', 'difficulty', 'sourceLabel', 'prompt', 'options', 'correctAnswer', 'explanation', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'board', 'academicYear', 'academicClass', 'subject', 'chapterId', 'chapterName', 'topic', 'questionType', 'sourceCategory', 'marks', 'difficulty', 'sourceLabel', 'prompt', 'options', 'correctAnswer', 'explanation', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCustomQuestion(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         isValidCustomQuestion(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'questionType', 'sourceCategory', 'marks', 'difficulty', 'sourceLabel', 'prompt', 'options', 'correctAnswer', 'explanation', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      match /questionStates/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'bookmarked', 'difficult', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'bookmarked', 'difficult', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidQuestionState(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         isValidQuestionState(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'difficult', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      match /testAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'subjectFilter', 'chapterFilter', 'totalMarks', 'obtainedMarks', 'correctCount', 'incorrectCount', 'unansweredCount', 'accuracyPercent', 'durationSeconds', 'weakChapters', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subjectFilter', 'chapterFilter', 'totalMarks', 'obtainedMarks', 'correctCount', 'incorrectCount', 'unansweredCount', 'accuracyPercent', 'durationSeconds', 'weakChapters', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTestAttempt(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /mistakes/{mistakeId} {
+        allow get: if isOwner(userId) && isValidId(mistakeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(mistakeId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'questionId', 'subject', 'chapterName', 'questionPrompt', 'selectedAnswer', 'correctAnswer', 'explanation', 'revised', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'questionId', 'subject', 'chapterName', 'questionPrompt', 'selectedAnswer', 'correctAnswer', 'explanation', 'revised', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMistakeEntry(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(mistakeId) &&
+                         isValidMistakeEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['revised', 'selectedAnswer', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(mistakeId);
+      }
+
+      match /studySessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'subject', 'chapterName', 'dateIso', 'timeLabel', 'durationMinutes', 'priority', 'description', 'status', 'autoGenerated', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'subject', 'chapterName', 'dateIso', 'timeLabel', 'durationMinutes', 'priority', 'description', 'status', 'autoGenerated', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidStudySession(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidStudySession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'chapterName', 'dateIso', 'timeLabel', 'durationMinutes', 'priority', 'description', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(habitId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'targetValue', 'unit', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'targetValue', 'unit', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidHabitDefinition(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(habitId) &&
+                         isValidHabitDefinition(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'targetValue', 'unit', 'active', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      match /habitLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'dateIso', 'habitId', 'loggedValue', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateIso', 'habitId', 'loggedValue', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidHabitLog(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidHabitLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['loggedValue', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /pomodoroSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'subject', 'chapterName', 'durationMinutes', 'dateIso', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'subject', 'chapterName', 'durationMinutes', 'dateIso', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPomodoroSession(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /formulas/{formulaId} {
+        allow get: if isOwner(userId) && isValidId(formulaId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(formulaId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'subject', 'chapterName', 'topic', 'title', 'expression', 'personalNote', 'bookmarked', 'userCreated', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'subject', 'chapterName', 'topic', 'title', 'expression', 'personalNote', 'bookmarked', 'userCreated', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidFormulaItem(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(formulaId) &&
+                         isValidFormulaItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'title', 'expression', 'personalNote', 'bookmarked', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(formulaId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'subject', 'chapterName', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'subject', 'chapterName', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidStudyNote(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidStudyNote(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'subject', 'chapterName', 'pinned', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /pdfDocs/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'chapterName', 'uriString', 'pageCount', 'sizeBytes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'chapterName', 'uriString', 'pageCount', 'sizeBytes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPdfDocument(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidPdfDocument(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'chapterName', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+    }
+  }
+}

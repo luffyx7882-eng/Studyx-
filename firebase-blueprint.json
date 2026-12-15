@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "CBSE Class 12 student profile and study configuration",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "board": { "type": "string" },
+        "academicClass": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "stream": { "type": "string" },
+        "selectedSubjects": { "type": "array" },
+        "examDateMillis": { "type": "integer" },
+        "dailyStudyTargetMinutes": { "type": "integer" },
+        "preferredStudyHours": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "email", "board", "academicClass", "academicYear", "stream", "selectedSubjects", "examDateMillis", "dailyStudyTargetMinutes", "createdAt", "updatedAt"]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Student syllabus progress and status per chapter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "name": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "status": { "type": "string", "enum": ["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "NEEDS_REVISION"] },
+        "completionPercent": { "type": "integer" },
+        "revisionCount": { "type": "integer" },
+        "academicYear": { "type": "string" },
+        "customChapter": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "name", "difficulty", "status", "completionPercent", "revisionCount", "academicYear", "customChapter", "createdAt", "updatedAt"]
+    },
+    "CustomQuestion": {
+      "title": "CustomQuestion",
+      "description": "Student-authored practice or reference question",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "board": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "academicClass": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "topic": { "type": "string" },
+        "questionType": { "type": "string", "enum": ["MCQ", "SHORT_ANSWER", "LONG_ANSWER", "NUMERICAL", "CASE_BASED", "ASSERTION_REASONING"] },
+        "sourceCategory": { "type": "string", "enum": ["USER_CUSTOM", "SAMPLE_PRACTICE", "IMPORTANT_CONCEPT", "OFFICIAL_PYQ"] },
+        "marks": { "type": "integer" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "sourceLabel": { "type": "string" },
+        "prompt": { "type": "string" },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string" },
+        "explanation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "board", "academicYear", "academicClass", "subject", "chapterId", "chapterName", "topic", "questionType", "sourceCategory", "marks", "difficulty", "sourceLabel", "prompt", "options", "correctAnswer", "explanation", "createdAt", "updatedAt"]
+    },
+    "QuestionState": {
+      "title": "QuestionState",
+      "description": "Bookmark, difficulty flag, and completion state for a question",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bookmarked": { "type": "boolean" },
+        "difficult": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bookmarked", "difficult", "completed", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Saved mock examination attempt and performance metrics",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectFilter": { "type": "string" },
+        "chapterFilter": { "type": "string" },
+        "totalMarks": { "type": "integer" },
+        "obtainedMarks": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "incorrectCount": { "type": "integer" },
+        "unansweredCount": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "weakChapters": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subjectFilter", "chapterFilter", "totalMarks", "obtainedMarks", "correctCount", "incorrectCount", "unansweredCount", "accuracyPercent", "durationSeconds", "weakChapters", "createdAt", "updatedAt"]
+    },
+    "MistakeEntry": {
+      "title": "MistakeEntry",
+      "description": "Incorrect or unanswered mock test question saved to mistake notebook",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "questionId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "questionPrompt": { "type": "string" },
+        "selectedAnswer": { "type": "string" },
+        "correctAnswer": { "type": "string" },
+        "explanation": { "type": "string" },
+        "revised": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId", "subject", "chapterName", "questionPrompt", "selectedAnswer", "correctAnswer", "explanation", "revised", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Planned or completed study session in the Smart Study Planner",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNED", "COMPLETED", "MISSED"] },
+        "autoGenerated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "chapterName", "dateIso", "timeLabel", "durationMinutes", "priority", "description", "status", "autoGenerated", "createdAt", "updatedAt"]
+    },
+    "HabitDefinition": {
+      "title": "HabitDefinition",
+      "description": "Daily student habit configuration",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "targetValue": { "type": "integer" },
+        "unit": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "targetValue", "unit", "active", "createdAt", "updatedAt"]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Unique daily habit entry keyed by dateIso and habitId",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "habitId": { "type": "string" },
+        "loggedValue": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateIso", "habitId", "loggedValue", "completed", "createdAt", "updatedAt"]
+    },
+    "PomodoroSession": {
+      "title": "PomodoroSession",
+      "description": "Recorded completed Pomodoro focus session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "dateIso": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "chapterName", "durationMinutes", "dateIso", "createdAt", "updatedAt"]
+    },
+    "FormulaItem": {
+      "title": "FormulaItem",
+      "description": "Personal formula note or bookmarked formula entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "topic": { "type": "string" },
+        "title": { "type": "string" },
+        "expression": { "type": "string" },
+        "personalNote": { "type": "string" },
+        "bookmarked": { "type": "boolean" },
+        "userCreated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "chapterName", "topic", "title", "expression", "personalNote", "bookmarked", "userCreated", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Personal note organized by subject and chapter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "subject", "chapterName", "pinned", "createdAt", "updatedAt"]
+    },
+    "PdfDocument": {
+      "title": "PdfDocument",
+      "description": "Student PDF library metadata referencing local SAF document URI",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "uriString": { "type": "string" },
+        "pageCount": { "type": "integer" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "chapterName", "uriString", "pageCount", "sizeBytes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile"
+    },
+    "/users/{userId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterProgress" },
+      "description": "Chapter completion and revision progress"
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/CustomQuestion" },
+      "description": "Student personal questions"
+    },
+    "/users/{userId}/questionStates/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionState" },
+      "description": "Question bookmarks, difficulty, and completion state"
+    },
+    "/users/{userId}/testAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Mock test attempts and scores"
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeEntry" },
+      "description": "Mistake notebook entries"
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Planned and completed study sessions"
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HabitDefinition" },
+      "description": "Daily habit definitions"
+    },
+    "/users/{userId}/habitLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily habit check-in logs"
+    },
+    "/users/{userId}/pomodoroSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PomodoroSession" },
+      "description": "Completed Pomodoro focus sessions"
+    },
+    "/users/{userId}/formulas/{formulaId}": {
+      "schema": { "$ref": "#/entities/FormulaItem" },
+      "description": "Personal formula notes and bookmarks"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Personal study notes"
+    },
+    "/users/{userId}/pdfDocs/{docId}": {
+      "schema": { "$ref": "#/entities/PdfDocument" },
+      "description": "PDF study library metadata"
+    }
+  }
+}
